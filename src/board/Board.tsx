@@ -118,12 +118,18 @@ const Canvas = memo(function Canvas({ persistRef, onEditor, onSave }: {
     const initial = persistRef.current?.initial
     onEditor(ed)
     ed.user.updateUserPreferences({ colorScheme: 'dark' })
+    let loaded = false
     if (initial) {
-      loadSnapshot(ed.store, { document: initial })
-      setTimeout(() => ed.zoomToFit({ animation: { duration: 300 } }), 150)
-    } else {
-      seed(ed)
+      try {
+        loadSnapshot(ed.store, { document: initial })
+        loaded = true
+        setTimeout(() => ed.zoomToFit({ animation: { duration: 300 } }), 150)
+      } catch (e) {
+        // Guardado ilegible (p. ej. de otra versión de tldraw): se parte de un tablero nuevo.
+        console.error('No se pudo leer el tablero guardado; se crea uno nuevo.', e)
+      }
     }
+    if (!loaded) seed(ed)
     // Al soltar una tarjeta dentro de una zona, su estado cambia a la columna.
     ed.sideEffects.registerAfterChangeHandler('shape', (prev, next) => {
       if (next.type !== 'kcard' || prev.parentId === next.parentId) return
@@ -155,7 +161,7 @@ const Canvas = memo(function Canvas({ persistRef, onEditor, onSave }: {
       { source: 'user', scope: 'document' },
     )
     // Tablero recién creado: guardar de inmediato las tarjetas de ejemplo.
-    if (!initial) void save()
+    if (!loaded) void save()
     return () => { stop(); clearTimeout(timer) }
   }, [persistRef, onEditor, onSave])
 
