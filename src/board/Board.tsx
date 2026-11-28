@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { Tldraw, createShapeId, getSnapshot, loadSnapshot } from 'tldraw'
 import type { Editor, TLShapeId, TLStoreSnapshot } from 'tldraw'
 import 'tldraw/tldraw.css'
@@ -104,7 +104,67 @@ const SAVE_LABEL: Record<SaveState, string> = {
   idle: '', saving: 'Guardando…', saved: '✔ Guardado', error: '⚠ Sin guardar: reintenta',
 }
 
+type PersistRef = { current: Persist | undefined }
+
+// El canvas vive aislado y NUNCA se vuelve a renderizar por cambios del tablero (modal, estado de
+// guardado): en producción, un re-render del <Tldraw> con props nuevas desmontaba el editor y
+// dejaba el lienzo vacío. Por eso todas sus props son estables y `persist` se lee desde una ref.
+const Canvas = memo(function Canvas({ persistRef, onEditor, onSave }: {
+  persistRef: PersistRef
+  onEditor: (ed: Editor) => void
+  onSave: (s: SaveState) => void
+}) {
+  const handleMount = useCallback((ed: Editor) => {
+    const initial = persistRef.current?.initial
+    onEditor(ed)
+    ed.user.updateUserPreferences({ colorScheme: 'dark' })
+    if (initial) {
+      loadSnapshot(ed.store, { document: initial })
+      setTimeout(() => ed.zoomToFit({ animation: { duration: 300 } }), 150)
+    } else {
+      seed(ed)
+    }
+    // Al soltar una tarjeta dentro de una zona, su estado cambia a la columna.
+    ed.sideEffects.registerAfterChangeHandler('shape', (prev, next) => {
+      if (next.type !== 'kcard' || prev.parentId === next.parentId) return
+      const parent = ed.getShape(next.parentId as TLShapeId)
+      if (parent?.type !== 'frame') return
+      const name = (parent.props as { name: string }).name
+      const status = COLUMNS.find((c) => c.name === name)?.status
+      if (status) ed.updateShape<KCardShape>({ id: next.id, type: 'kcard', props: { status } })
+    })
+
+    // Autoguardado: espera 1.2 s sin cambios y envía el documento (Supabase o localStorage).
+    if (!persistRef.current) return
+    const save = async () => {
+      try {
+        await persistRef.current?.save(getSnapshot(ed.store).document)
+        onSave('saved')
+      } catch (e) {
+        console.error(e)
+        onSave('error')
+      }
+    }
+    let timer: ReturnType<typeof setTimeout>
+    const stop = ed.store.listen(
+      () => {
+        onSave('saving')
+        clearTimeout(timer)
+        timer = setTimeout(save, 1200)
+      },
+      { source: 'user', scope: 'document' },
+    )
+    // Tablero recién creado: guardar de inmediato las tarjetas de ejemplo.
+    if (!initial) void save()
+    return () => { stop(); clearTimeout(timer) }
+  }, [persistRef, onEditor, onSave])
+
+  return <Tldraw shapeUtils={shapeUtils} onMount={handleMount} />
+})
+
 export default function Board({ persist }: { persist?: Persist }) {
+  const persistRef = useRef(persist)
+  persistRef.current = persist
   const [saveState, setSaveState] = useState<SaveState>('idle')
   const [editor, setEditor] = useState<Editor | null>(null)
   const [openId, setOpenId] = useState<TLShapeId | null>(null)
@@ -117,55 +177,7 @@ export default function Board({ persist }: { persist?: Persist }) {
 
   return (
     <>
-      <Tldraw
-        shapeUtils={shapeUtils}
-        onMount={(ed) => {
-          setEditor(ed)
-          ed.user.updateUserPreferences({ colorScheme: 'dark' })
-          if (persist?.initial) {
-            loadSnapshot(ed.store, { document: persist.initial })
-            setTimeout(() => ed.zoomToFit({ animation: { duration: 300 } }), 150)
-          } else {
-            seed(ed)
-          }
-          // Al soltar una tarjeta dentro de una zona, su estado cambia a la columna.
-          ed.sideEffects.registerAfterChangeHandler('shape', (prev, next) => {
-            if (next.type !== 'kcard' || prev.parentId === next.parentId) return
-            const parent = ed.getShape(next.parentId as TLShapeId)
-            if (parent?.type !== 'frame') return
-            const name = (parent.props as { name: string }).name
-            const status = COLUMNS.find((c) => c.name === name)?.status
-            if (status) ed.updateShape<KCardShape>({ id: next.id, type: 'kcard', props: { status } })
-          })
-
-          // Autoguardado: espera 1.2 s sin cambios y envía el documento a Supabase.
-          if (!persist) return
-          let timer: ReturnType<typeof setTimeout>
-          const stop = ed.store.listen(
-            () => {
-              setSaveState('saving')
-              clearTimeout(timer)
-              timer = setTimeout(async () => {
-                try {
-                  await persist.save(getSnapshot(ed.store).document)
-                  setSaveState('saved')
-                } catch (e) {
-                  console.error(e)
-                  setSaveState('error')
-                }
-              }, 1200)
-            },
-            { source: 'user', scope: 'document' },
-          )
-          // Tablero recién creado: guardar de inmediato las tarjetas de ejemplo.
-          if (!persist.initial) {
-            persist.save(getSnapshot(ed.store).document)
-              .then(() => setSaveState('saved'))
-              .catch((e) => { console.error(e); setSaveState('error') })
-          }
-          return () => { stop(); clearTimeout(timer) }
-        }}
-      />
+      <Canvas persistRef={persistRef} onEditor={setEditor} onSave={setSaveState} />
       {editor && (
         <button
           className="new-card"
