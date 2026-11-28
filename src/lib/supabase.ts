@@ -1,4 +1,4 @@
-import { useSession } from '@clerk/clerk-react'
+import { useSession } from '@clerk/react'
 import { createClient } from '@supabase/supabase-js'
 import { useMemo } from 'react'
 

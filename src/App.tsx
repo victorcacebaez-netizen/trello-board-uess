@@ -1,10 +1,10 @@
-import { SignedIn, SignedOut, SignInButton, UserButton } from '@clerk/clerk-react'
+import { Show, SignInButton, UserButton } from '@clerk/react'
 import BoardLoader from './board/BoardLoader'
 
 export default function App() {
   return (
     <>
-      <SignedOut>
+      <Show when="signed-out">
         <div className="login">
           <h1>Trello Board UESS</h1>
           <p>Tu tablero de tareas en un canvas infinito.</p>
@@ -12,8 +12,8 @@ export default function App() {
             <button className="primary">Iniciar sesión</button>
           </SignInButton>
         </div>
-      </SignedOut>
-      <SignedIn>
+      </Show>
+      <Show when="signed-in">
         <header className="topbar">
           <strong>Trello Board UESS</strong>
           <UserButton />
@@ -21,7 +21,7 @@ export default function App() {
         <div className="canvas">
           <BoardLoader />
         </div>
-      </SignedIn>
+      </Show>
     </>
   )
 }
