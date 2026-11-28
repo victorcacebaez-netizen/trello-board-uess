@@ -20,7 +20,7 @@ declare module 'tldraw' {
 
 export type KCardShape = TLShape<'kcard'>
 
-const TAG_COLORS = ['#ffd6d6', '#d6e8ff', '#d9f5d6', '#fff0b8', '#ead6ff']
+const TAG_COLORS = ['#cf6a2a', '#c9a227', '#8fa05a', '#a65a4a', '#8c8a7a']
 
 export function tagColor(tag: string) {
   let h = 0
@@ -32,9 +32,9 @@ function dueInfo(due: string) {
   if (!due) return null
   const days = Math.ceil((new Date(due).getTime() - Date.now()) / 86400000)
   const label = new Date(due).toLocaleDateString('es', { day: 'numeric', month: 'short' })
-  if (days < 0) return { label, bg: '#ffb3b3', fg: '#7a0000' }
-  if (days <= 1) return { label, bg: '#ffe69a', fg: '#6b4a00' }
-  return { label, bg: '#e8e8e2', fg: '#444' }
+  if (days < 0) return { label, bg: '#8e1f1a', fg: '#ffd9cf' }
+  if (days <= 1) return { label, bg: '#c9a227', fg: '#12100d' }
+  return { label, bg: '#3a322a', fg: '#d9cfb6' }
 }
 
 export class KCardUtil extends BaseBoxShapeUtil<KCardShape> {
@@ -82,7 +82,7 @@ export class KCardUtil extends BaseBoxShapeUtil<KCardShape> {
 
   override getIndicatorPath(shape: KCardShape) {
     const path = new Path2D()
-    path.roundRect(0, 0, shape.props.w, shape.props.h, 10)
+    path.roundRect(0, 0, shape.props.w, shape.props.h, 3)
     return path
   }
 

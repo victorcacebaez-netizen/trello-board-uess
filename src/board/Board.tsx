@@ -10,8 +10,7 @@ const shapeUtils = [KCardUtil]
 const COLUMNS = [
   { name: 'Por hacer', status: 'todo' },
   { name: 'En progreso', status: 'doing' },
-  { name: 'Hecho', status: 'done' },
-]
+  { name: 'Hecho', status: 'done' },]
 
 function seed(editor: Editor) {
   if (editor.getCurrentPageShapes().length > 0) return
@@ -112,6 +111,7 @@ export default function Board() {
         shapeUtils={shapeUtils}
         onMount={(ed) => {
           setEditor(ed)
+          ed.user.updateUserPreferences({ colorScheme: 'dark' })
           seed(ed)
           // Al soltar una tarjeta dentro de una zona, su estado cambia a la columna.
           ed.sideEffects.registerAfterChangeHandler('shape', (prev, next) => {
