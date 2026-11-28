@@ -157,6 +157,12 @@ export default function Board({ persist }: { persist?: Persist }) {
             },
             { source: 'user', scope: 'document' },
           )
+          // Tablero recién creado: guardar de inmediato las tarjetas de ejemplo.
+          if (!persist.initial) {
+            persist.save(getSnapshot(ed.store).document)
+              .then(() => setSaveState('saved'))
+              .catch((e) => { console.error(e); setSaveState('error') })
+          }
           return () => { stop(); clearTimeout(timer) }
         }}
       />
