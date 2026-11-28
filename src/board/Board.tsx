@@ -160,7 +160,24 @@ export default function Board({ persist }: { persist?: Persist }) {
           return () => { stop(); clearTimeout(timer) }
         }}
       />
-      {saveState !== 'idle' && <div className={`save-state ${saveState}`}>{SAVE_LABEL[saveState]}</div>}
+      {editor && (
+        <button
+          className="new-card"
+          onClick={() => {
+            const c = editor.getViewportPageBounds().center
+            const id = createShapeId()
+            editor.createShape<KCardShape>({
+              id, type: 'kcard', x: c.x - 110, y: c.y - 60,
+              props: { title: 'Nueva tarjeta', status: 'todo' },
+            })
+            editor.select(id)
+            setOpenId(id)
+          }}
+        >
+          + Nueva tarjeta
+        </button>
+      )}
+      {saveState !== 'idle' &&<div className={`save-state ${saveState}`}>{SAVE_LABEL[saveState]}</div>}
       {editor && openId && <CardModal editor={editor} id={openId} onClose={() => setOpenId(null)} />}
     </>
   )

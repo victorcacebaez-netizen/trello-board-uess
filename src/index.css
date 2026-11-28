@@ -171,3 +171,10 @@ body { background: var(--soot); }
 }
 .save-state.saving { color: var(--hazard); }
 .save-state.error { color: #ff8a7a; border-color: var(--blood); }
+
+.new-card {
+  position: fixed; top: 66px; left: 50%; transform: translateX(-50%); z-index: 250; cursor: pointer;
+  font-family: var(--display); font-size: 20px; letter-spacing: 2px; padding: 4px 18px;
+  color: #12100d; background: var(--hazard); border: 2px solid #12100d; box-shadow: 3px 3px 0 var(--rust);
+}
+.new-card:hover { background: var(--rust-hi); }
