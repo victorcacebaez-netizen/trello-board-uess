@@ -1,5 +1,5 @@
 import { BaseBoxShapeUtil, HTMLContainer, T, Rectangle2d } from 'tldraw'
-import type { RecordProps, TLShape } from 'tldraw'
+import type { RecordProps, TLBaseShape } from 'tldraw'
 
 export interface KCardProps {
   w: number
@@ -12,13 +12,7 @@ export interface KCardProps {
   status: string
 }
 
-declare module 'tldraw' {
-  interface TLGlobalShapePropsMap {
-    kcard: KCardProps
-  }
-}
-
-export type KCardShape = TLShape<'kcard'>
+export type KCardShape = TLBaseShape<'kcard', KCardProps>
 
 const TAG_COLORS = ['#cf6a2a', '#c9a227', '#8fa05a', '#a65a4a', '#8c8a7a']
 
@@ -80,10 +74,8 @@ export class KCardUtil extends BaseBoxShapeUtil<KCardShape> {
     )
   }
 
-  override getIndicatorPath(shape: KCardShape) {
-    const path = new Path2D()
-    path.roundRect(0, 0, shape.props.w, shape.props.h, 3)
-    return path
+  override indicator(shape: KCardShape) {
+    return <rect width={shape.props.w} height={shape.props.h} rx={3} />
   }
 
   override onDoubleClick(shape: KCardShape) {
