@@ -22,3 +22,40 @@ html, body, #root { height: 100%; margin: 0; }
 }
 .primary:hover { background: #ffc014; }
 .setup-msg { padding: 32px; line-height: 1.6; }
+
+.demo-badge { font-size: 13px; background: #ffe69a; border-radius: 99px; padding: 4px 12px; }
+
+.kcard {
+  box-sizing: border-box; background: #fffef8; border: 1px solid #e3dfcc; border-radius: 10px;
+  box-shadow: 0 2px 0 #e3dfcc, 0 6px 14px rgba(0,0,0,.08); padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #1f2330;
+  transition: transform .15s;
+}
+.kcard-tags { display: flex; gap: 4px; flex-wrap: wrap; min-height: 14px; }
+.kcard-tags span, .m-tags span { font-size: 11px; padding: 2px 8px; border-radius: 99px; }
+.kcard-title { font-weight: 600; line-height: 1.3; flex: 1; overflow: hidden; }
+.kcard-foot { display: flex; justify-content: space-between; align-items: center; }
+.kcard-due { font-size: 12px; padding: 2px 8px; border-radius: 6px; }
+.kcard-avatar {
+  width: 26px; height: 26px; border-radius: 50%; background: #7c6cf0; color: #fff;
+  display: grid; place-items: center; font-size: 11px; font-weight: 700;
+}
+
+.modal-back {
+  position: fixed; inset: 0; background: rgba(20,20,30,.45); z-index: 1000;
+  display: grid; place-items: center;
+}
+.modal {
+  width: min(520px, 92vw); max-height: 90vh; overflow: auto; background: #fff; border-radius: 16px;
+  padding: 20px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.3);
+}
+.modal-head { display: flex; justify-content: space-between; align-items: center; }
+.status-pill { background: #e8e8e2; border-radius: 99px; padding: 3px 12px; font-size: 13px; }
+.x { border: 0; background: none; font-size: 18px; cursor: pointer; }
+.m-title { font-size: 22px; font-weight: 700; border: 0; border-bottom: 2px solid #eee; padding: 4px 0; outline: none; }
+.m-title:focus { border-color: #ffcc33; }
+.m-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.modal label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #666; flex: 1; }
+.modal input, .modal textarea { font: inherit; padding: 8px; border: 1px solid #ddd; border-radius: 8px; color: #1f2330; }
+.m-row { display: flex; gap: 12px; }
+.m-img { border: 2px dashed #ddd; border-radius: 10px; padding: 14px; text-align: center; color: #888; font-size: 13px; }

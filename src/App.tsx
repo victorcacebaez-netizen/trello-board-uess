@@ -1,6 +1,5 @@
 import { SignedIn, SignedOut, SignInButton, UserButton } from '@clerk/clerk-react'
-import { Tldraw } from 'tldraw'
-import 'tldraw/tldraw.css'
+import Board from './board/Board'
 
 export default function App() {
   return (
@@ -20,7 +19,7 @@ export default function App() {
           <UserButton />
         </header>
         <div className="canvas">
-          <Tldraw persistenceKey="trello-board-uess-dev" />
+          <Board />
         </div>
       </SignedIn>
     </>

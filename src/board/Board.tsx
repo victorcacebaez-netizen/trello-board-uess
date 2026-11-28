@@ -1,0 +1,130 @@
+import { useEffect, useState } from 'react'
+import { Tldraw, createShapeId } from 'tldraw'
+import type { Editor, TLShapeId } from 'tldraw'
+import 'tldraw/tldraw.css'
+import { KCardUtil, tagColor } from './KCardShape'
+import type { KCardShape } from './KCardShape'
+
+const shapeUtils = [KCardUtil]
+
+const COLUMNS = [
+  { name: 'Por hacer', status: 'todo' },
+  { name: 'En progreso', status: 'doing' },
+  { name: 'Hecho', status: 'done' },
+]
+
+function seed(editor: Editor) {
+  if (editor.getCurrentPageShapes().length > 0) return
+  const day = 86400000
+  const iso = (n: number) => new Date(Date.now() + n * day).toISOString().slice(0, 10)
+
+  const frames = COLUMNS.map((c, i) => {
+    const id = createShapeId(`col-${c.status}`)
+    editor.createShape({ id, type: 'frame', x: i * 320, y: 0, props: { w: 290, h: 520, name: c.name } })
+    return id
+  })
+
+  const card = (key: string, col: number, y: number, p: Partial<KCardShape['props']>) => {
+    const id = createShapeId(key)
+    editor.createShape<KCardShape>({
+      id, type: 'kcard', parentId: frames[col], x: 35, y,
+      props: { status: COLUMNS[col].status, ...p },
+    })
+    return id
+  }
+
+  const a = card('a', 0, 40, { title: 'Diseñar el login', tags: 'diseño,clerk', assignee: 'Victor', due: iso(3) })
+  card('b', 0, 190, { title: 'Escribir el informe para el profesor', tags: 'entrega', assignee: 'Victor', due: iso(-1), h: 140 })
+  const c = card('c', 1, 40, { title: 'Conectar Supabase', tags: 'backend', assignee: 'Ana', due: iso(1) })
+  card('d', 2, 40, { title: 'Crear repo en GitHub', tags: 'setup', assignee: 'Victor', due: iso(-5) })
+
+  // Conector entre tarjetas (flecha pegada: se mueve con ellas)
+  const arrowId = createShapeId('arrow-ac')
+  editor.createShape({ id: arrowId, type: 'arrow', x: 0, y: 0, props: { start: { x: 0, y: 0 }, end: { x: 100, y: 100 } } })
+  for (const [terminal, target] of [['start', a], ['end', c]] as const) {
+    editor.createBinding({
+      type: 'arrow', fromId: arrowId, toId: target,
+      props: { terminal, normalizedAnchor: { x: 0.5, y: 0.5 }, isExact: false, isPrecise: false },
+    })
+  }
+
+  // El contenedor aún puede no tener tamaño al montar: ajustar el zoom un instante después.
+  setTimeout(() => editor.zoomToFit({ animation: { duration: 300 } }), 150)
+}
+
+function CardModal({ editor, id, onClose }: { editor: Editor; id: TLShapeId; onClose: () => void }) {
+  const shape = editor.getShape(id) as KCardShape | undefined
+  const [, force] = useState(0)
+  if (!shape) return null
+  const p = shape.props
+  const set = (patch: Partial<KCardShape['props']>) => {
+    editor.updateShape<KCardShape>({ id, type: 'kcard', props: patch })
+    force((n) => n + 1)
+  }
+  const tags = p.tags.split(',').map((t) => t.trim()).filter(Boolean)
+  const col = COLUMNS.find((c) => c.status === p.status)?.name ?? p.status
+
+  return (
+    <div className="modal-back" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <span className="status-pill">{col}</span>
+          <button className="x" onClick={onClose} aria-label="Cerrar">✕</button>
+        </div>
+        <input className="m-title" value={p.title} onChange={(e) => set({ title: e.target.value })} />
+        <div className="m-tags">
+          {tags.map((t) => <span key={t} style={{ background: tagColor(t) }}>{t}</span>)}
+        </div>
+        <label>Etiquetas (separadas por coma)
+          <input value={p.tags} onChange={(e) => set({ tags: e.target.value })} />
+        </label>
+        <div className="m-row">
+          <label>Asignado a
+            <input value={p.assignee} onChange={(e) => set({ assignee: e.target.value })} />
+          </label>
+          <label>Vence
+            <input type="date" value={p.due} onChange={(e) => set({ due: e.target.value })} />
+          </label>
+        </div>
+        <label>Descripción
+          <textarea rows={4} value={p.description} onChange={(e) => set({ description: e.target.value })}
+            placeholder="Agrega más detalles…" />
+        </label>
+        <div className="m-img">🖼️ Imágenes: se subirán a Supabase Storage (fase siguiente)</div>
+      </div>
+    </div>
+  )
+}
+
+export default function Board() {
+  const [editor, setEditor] = useState<Editor | null>(null)
+  const [openId, setOpenId] = useState<TLShapeId | null>(null)
+
+  useEffect(() => {
+    const h = (e: Event) => setOpenId((e as CustomEvent<TLShapeId>).detail)
+    window.addEventListener('open-card', h)
+    return () => window.removeEventListener('open-card', h)
+  }, [])
+
+  return (
+    <>
+      <Tldraw
+        shapeUtils={shapeUtils}
+        onMount={(ed) => {
+          setEditor(ed)
+          seed(ed)
+          // Al soltar una tarjeta dentro de una zona, su estado cambia a la columna.
+          ed.sideEffects.registerAfterChangeHandler('shape', (prev, next) => {
+            if (next.type !== 'kcard' || prev.parentId === next.parentId) return
+            const parent = ed.getShape(next.parentId as TLShapeId)
+            if (parent?.type !== 'frame') return
+            const name = (parent.props as { name: string }).name
+            const status = COLUMNS.find((c) => c.name === name)?.status
+            if (status) ed.updateShape<KCardShape>({ id: next.id, type: 'kcard', props: { status } })
+          })
+        }}
+      />
+      {editor && openId && <CardModal editor={editor} id={openId} onClose={() => setOpenId(null)} />}
+    </>
+  )
+}
