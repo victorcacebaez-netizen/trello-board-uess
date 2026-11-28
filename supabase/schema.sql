@@ -52,7 +52,8 @@ alter table board_members enable row level security;
 alter table cards enable row level security;
 alter table card_images enable row level security;
 
-create policy "boards: ver" on boards for select using (is_board_member(id));
+create policy "boards: ver" on boards for select
+  using (owner_id = auth.jwt()->>'sub' or is_board_member(id));
 create policy "boards: crear" on boards for insert with check (owner_id = auth.jwt()->>'sub');
 create policy "boards: editar" on boards for update using (is_board_member(id, true));
 create policy "boards: borrar" on boards for delete using (owner_id = auth.jwt()->>'sub');
@@ -74,3 +75,9 @@ create policy "imagenes: escribir" on card_images for all
 
 -- Storage: crear el bucket privado 'card-images' desde el panel y agregar politicas
 -- por board en la fase de imagenes.
+
+-- Permisos del Data API (el acceso automatico a tablas nuevas esta desactivado).
+-- La seguridad real la imponen las politicas RLS de arriba.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on boards, board_members, cards, card_images to authenticated;
+grant execute on function is_board_member(uuid, boolean) to authenticated;
