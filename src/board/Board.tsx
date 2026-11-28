@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Tldraw, createShapeId } from 'tldraw'
-import type { Editor, TLShapeId } from 'tldraw'
+import { Tldraw, createShapeId, getSnapshot, loadSnapshot } from 'tldraw'
+import type { Editor, TLShapeId, TLStoreSnapshot } from 'tldraw'
 import 'tldraw/tldraw.css'
 import { KCardUtil, tagColor } from './KCardShape'
 import type { KCardShape } from './KCardShape'
@@ -95,7 +95,17 @@ function CardModal({ editor, id, onClose }: { editor: Editor; id: TLShapeId; onC
   )
 }
 
-export default function Board() {
+export interface Persist {
+  initial: TLStoreSnapshot | null
+  save: (document: TLStoreSnapshot) => Promise<void>
+}
+type SaveState = 'idle' | 'saving' | 'saved' | 'error'
+const SAVE_LABEL: Record<SaveState, string> = {
+  idle: '', saving: 'Guardando…', saved: '✔ Guardado', error: '⚠ Sin guardar: reintenta',
+}
+
+export default function Board({ persist }: { persist?: Persist }) {
+  const [saveState, setSaveState] = useState<SaveState>('idle')
   const [editor, setEditor] = useState<Editor | null>(null)
   const [openId, setOpenId] = useState<TLShapeId | null>(null)
 
@@ -112,7 +122,12 @@ export default function Board() {
         onMount={(ed) => {
           setEditor(ed)
           ed.user.updateUserPreferences({ colorScheme: 'dark' })
-          seed(ed)
+          if (persist?.initial) {
+            loadSnapshot(ed.store, { document: persist.initial })
+            setTimeout(() => ed.zoomToFit({ animation: { duration: 300 } }), 150)
+          } else {
+            seed(ed)
+          }
           // Al soltar una tarjeta dentro de una zona, su estado cambia a la columna.
           ed.sideEffects.registerAfterChangeHandler('shape', (prev, next) => {
             if (next.type !== 'kcard' || prev.parentId === next.parentId) return
@@ -122,8 +137,30 @@ export default function Board() {
             const status = COLUMNS.find((c) => c.name === name)?.status
             if (status) ed.updateShape<KCardShape>({ id: next.id, type: 'kcard', props: { status } })
           })
+
+          // Autoguardado: espera 1.2 s sin cambios y envía el documento a Supabase.
+          if (!persist) return
+          let timer: ReturnType<typeof setTimeout>
+          const stop = ed.store.listen(
+            () => {
+              setSaveState('saving')
+              clearTimeout(timer)
+              timer = setTimeout(async () => {
+                try {
+                  await persist.save(getSnapshot(ed.store).document)
+                  setSaveState('saved')
+                } catch (e) {
+                  console.error(e)
+                  setSaveState('error')
+                }
+              }, 1200)
+            },
+            { source: 'user', scope: 'document' },
+          )
+          return () => { stop(); clearTimeout(timer) }
         }}
       />
+      {saveState !== 'idle' && <div className={`save-state ${saveState}`}>{SAVE_LABEL[saveState]}</div>}
       {editor && openId && <CardModal editor={editor} id={openId} onClose={() => setOpenId(null)} />}
     </>
   )

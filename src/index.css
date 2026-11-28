@@ -163,3 +163,11 @@ body { background: var(--soot); }
 }
 .primary:hover { background: var(--rust-hi); }
 .setup-msg { padding: 32px; line-height: 1.6; }
+
+.save-state {
+  position: fixed; top: 66px; right: 14px; z-index: 250; padding: 3px 10px; font-size: 12px;
+  letter-spacing: 1px; text-transform: uppercase; background: var(--soot); border: 1px solid #4a4036;
+  color: var(--geiger);
+}
+.save-state.saving { color: var(--hazard); }
+.save-state.error { color: #ff8a7a; border-color: var(--blood); }

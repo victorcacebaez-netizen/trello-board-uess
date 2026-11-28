@@ -1,5 +1,5 @@
 import { SignedIn, SignedOut, SignInButton, UserButton } from '@clerk/clerk-react'
-import Board from './board/Board'
+import BoardLoader from './board/BoardLoader'
 
 export default function App() {
   return (
@@ -19,7 +19,7 @@ export default function App() {
           <UserButton />
         </header>
         <div className="canvas">
-          <Board />
+          <BoardLoader />
         </div>
       </SignedIn>
     </>
